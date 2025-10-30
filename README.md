@@ -1,12 +1,13 @@
 # Remote Job Scraper
 
-A clean, production-ready Go application that scrapes remote job postings and broadcasts them to a Telegram channel.
+A clean, production-ready Go application that scrapes remote job postings and broadcasts them to Telegram and WhatsApp.
 
 ## ✨ Features
 
 - 🔍 Scrapes jobs from **Remotive.io** API (reliable and legal)
 - 💾 Stores jobs in **MongoDB** (prevents duplicates)
 - 📤 Broadcasts new jobs to **Telegram channel**
+- 📱 **NEW!** Broadcasts to **WhatsApp groups** (optional)
 - ⏰ Runs automatically every 30 minutes
 - ✅ Clean error handling
 - 📊 Progress logging
@@ -20,9 +21,11 @@ remotejob-scraper/
 ├── repository/        # Database operations
 ├── scraper/           # Job scraping logic
 ├── telegram/          # Telegram bot
+├── whatsapp/          # WhatsApp client (NEW!)
 ├── main.go            # Application entry point
 ├── .env               # Configuration
-└── README.md
+├── README.md
+└── WHATSAPP_SETUP.md  # WhatsApp setup guide
 ```
 
 ## 🚀 Quick Start
@@ -33,6 +36,7 @@ remotejob-scraper/
 - Docker (for MongoDB)
 - Telegram Bot Token
 - Telegram Channel ID
+- **Optional:** WhatsApp account for group broadcasting
 
 ### 2. Start MongoDB
 
@@ -53,7 +57,13 @@ MONGO_URL=mongodb://localhost:27017
 MONGO_DB=jobscraper
 TELEGRAM_BOT_TOKEN=your_bot_token_here
 TELEGRAM_CHANNEL_ID=your_channel_id_here
+
+# Optional: WhatsApp Integration
+WHATSAPP_ENABLED=false
+WHATSAPP_GROUP_JID=
 ```
+
+**Want WhatsApp integration?** See [WHATSAPP_SETUP.md](./WHATSAPP_SETUP.md) for detailed setup guide.
 
 ### 4. Run the Application
 

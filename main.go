@@ -8,6 +8,8 @@ import (
 	"remotejob-scraper/repository"
 	"remotejob-scraper/scraper"
 	"remotejob-scraper/telegram"
+	"remotejob-scraper/whatsapp"
+	"strings"
 	"syscall"
 	"time"
 
@@ -42,10 +44,44 @@ func main() {
 		log.Fatal("Failed to initialize Telegram bot:", err)
 	}
 
+	// Initialize WhatsApp client (optional)
+	var whatsappClient *whatsapp.Client
+	whatsappEnabled := strings.ToLower(os.Getenv("WHATSAPP_ENABLED")) == "true"
+	whatsappGroupJID := os.Getenv("WHATSAPP_GROUP_JID")
+
+	if whatsappEnabled {
+		log.Println("📱 Initializing WhatsApp...")
+		whatsappClient, err = whatsapp.NewClient(whatsappGroupJID)
+		if err != nil {
+			log.Printf("⚠️  Failed to initialize WhatsApp: %v", err)
+			log.Println("⚠️  Continuing without WhatsApp integration...")
+			whatsappEnabled = false
+		} else {
+			defer whatsappClient.Disconnect()
+
+			// If no group JID is set, list available groups
+			if whatsappGroupJID == "" {
+				log.Println("\n⚠️  No WhatsApp group JID configured!")
+				if err := whatsappClient.ListGroups(); err != nil {
+					log.Printf("Error listing groups: %v", err)
+				}
+				log.Println("⚠️  Please add WHATSAPP_GROUP_JID to .env and restart")
+				log.Println("⚠️  Continuing without WhatsApp broadcasting...")
+				whatsappEnabled = false
+			}
+		}
+	}
+
 	// Initialize scrapers
 	remotiveScraper := scraper.NewRemotiveScraper()
 
 	log.Println("🚀 Remote Job Scraper started!")
+	log.Printf("📱 Telegram: ✅ Enabled")
+	if whatsappEnabled {
+		log.Printf("📱 WhatsApp: ✅ Enabled")
+	} else {
+		log.Printf("📱 WhatsApp: ❌ Disabled")
+	}
 	log.Println("📊 Press Ctrl+C to stop")
 
 	// Create a ticker for periodic scraping (every 30 minutes)
@@ -53,7 +89,7 @@ func main() {
 	defer ticker.Stop()
 
 	// Run immediately on start
-	runScrapeAndBroadcast(remotiveScraper, jobRepo, bot)
+	runScrapeAndBroadcast(remotiveScraper, jobRepo, bot, whatsappClient, whatsappEnabled)
 
 	// Setup graceful shutdown
 	sigChan := make(chan os.Signal, 1)
@@ -63,7 +99,7 @@ func main() {
 	for {
 		select {
 		case <-ticker.C:
-			runScrapeAndBroadcast(remotiveScraper, jobRepo, bot)
+			runScrapeAndBroadcast(remotiveScraper, jobRepo, bot, whatsappClient, whatsappEnabled)
 		case <-sigChan:
 			log.Println("\n👋 Shutting down gracefully...")
 			return
@@ -71,7 +107,7 @@ func main() {
 	}
 }
 
-func runScrapeAndBroadcast(scraperInstance *scraper.RemotiveScraper, jobRepo *repository.JobRepository, bot *telegram.Bot) {
+func runScrapeAndBroadcast(scraperInstance *scraper.RemotiveScraper, jobRepo *repository.JobRepository, bot *telegram.Bot, whatsappClient *whatsapp.Client, whatsappEnabled bool) {
 	log.Println("\n==================================================")
 	log.Println("🔄 Starting scrape cycle...")
 	log.Println("==================================================")
@@ -115,7 +151,26 @@ func runScrapeAndBroadcast(scraperInstance *scraper.RemotiveScraper, jobRepo *re
 		}
 	}
 
-	// 4. Print statistics
+	// 4. Get unbroadcasted WhatsApp jobs and send to WhatsApp
+	if whatsappEnabled && whatsappClient != nil {
+		unbroadcastedWhatsAppJobs, err := jobRepo.GetUnbroadcastedWhatsAppJobs(5) // Limit to 5 to avoid spam
+		if err != nil {
+			log.Printf("❌ Error fetching unbroadcasted WhatsApp jobs: %v", err)
+		} else if len(unbroadcastedWhatsAppJobs) > 0 {
+			if err := whatsappClient.BroadcastJobs(unbroadcastedWhatsAppJobs); err != nil {
+				log.Printf("❌ WhatsApp broadcasting error: %v", err)
+			} else {
+				// Mark jobs as WhatsApp broadcasted
+				var jobIDs []string
+				for _, job := range unbroadcastedWhatsAppJobs {
+					jobIDs = append(jobIDs, job.ID.Hex())
+				}
+				jobRepo.MarkAsWhatsAppBroadcasted(jobIDs)
+			}
+		}
+	}
+
+	// 5. Print statistics
 	totalJobs, _ := jobRepo.GetJobCount()
 	log.Printf("\n📈 Total jobs in database: %d", totalJobs)
 	log.Println("==================================================")
