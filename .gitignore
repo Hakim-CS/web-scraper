@@ -44,3 +44,15 @@ build/
 # Temporary files
 tmp/
 temp/
+
+# WhatsApp session database (contains authentication data)
+whatsapp-session.db
+whatsapp-session.db-shm
+whatsapp-session.db-wal
+
+# Compiled binaries
+remotejob-scraper
+remotejob-scraper.exe
+
+# Personal notes with sensitive IDs
+whatsApp IDs.md
