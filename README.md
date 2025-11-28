@@ -25,7 +25,6 @@ remotejob-scraper/
 ├── main.go            # Application entry point
 ├── .env               # Configuration
 ├── README.md
-└── WHATSAPP_SETUP.md  # WhatsApp setup guide
 ```
 
 ## 🚀 Quick Start
