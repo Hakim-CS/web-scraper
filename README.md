@@ -62,7 +62,7 @@ WHATSAPP_ENABLED=false
 WHATSAPP_GROUP_JID=
 ```
 
-**Want WhatsApp integration?** See [WHATSAPP_SETUP.md](./WHATSAPP_SETUP.md) for detailed setup guide.
+
 
 ### 4. Run the Application
 
